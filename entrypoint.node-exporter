@@ -2,9 +2,11 @@
 
 set -e -o pipefail
 
+: "${EP_RUN:?}" "${NODE_EXPORTER_CONFIG:?}"
+
 # Configure: node-exporter
 if [[ ! -e "${EP_RUN}" ]] ; then
-	log "Configuring $(basename "${0}") for first run ..."
+	logger_info "Configuring $(basename "${0}") for first run ..."
 
 	# Generate keypairs ...
 	generate_rsakey node-exporter
@@ -14,12 +16,12 @@ if [[ ! -e "${EP_RUN}" ]] ; then
 	update-ca-certificates
 
 	# .htpasswd ...
-	log "Generating: .htpasswd ..."
+	logger_info "Generating: .htpasswd ..."
 	install --group=root --mode=0644 --owner=root /dev/null "${NODE_EXPORTER_CONFIG}/.htpasswd"
 	export NODE_EXPORTER_USERS="${NODE_EXPORTER_USERS:=prometheus}"
 	for i in $(echo "${NODE_EXPORTER_USERS}" | sed --expression="s/,/ /g"); do
 		user="${i,,}"
-		log "   ${user}"
+		logger_info "   ${user}"
 		generate_password "node_exporter_${user}"
 		var="NODE_EXPORTER_${user^^}_PASSWORD"
 		echo "${!var}" | htpasswd -iBC 10 "${NODE_EXPORTER_CONFIG}/.htpasswd" "${user}"
@@ -30,7 +32,7 @@ if [[ ! -e "${EP_RUN}" ]] ; then
 	if [[ ! -e "${NODE_EXPORTER_CONFIG}/web-config.yml" ]] ; then
 		render_template /usr/local/share/node-exporter/web-config.yml "${NODE_EXPORTER_CONFIG}/web-config.yml"
 	else
-		log "Skipping: web-config.yml ..."
+		logger_info "Skipping: web-config.yml ..."
 	fi
 fi
 
